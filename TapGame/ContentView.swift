@@ -8,13 +8,15 @@
 import SwiftUI
 
 struct ContentView: View {
-    @State private var timer = Timer.publish(every: 1, on: .main, in: .common).autoconnect()
+    @State private var timer = Timer.publish(every: Difficulty.easy.rawValue, on: .main, in: .common).autoconnect()
     @State private var currentPicIndex: Int = 0
     @State private var targetindex = 1
     @State private var score: Int = 0
     @State private var alertTitle: String = ""
     @State private var alertMessage: String = ""
     @State private var showAlert: Bool = false
+    @State private var difficulty: Difficulty = .easy
+    @State private var isGameRunning: Bool = true
     
     let possiblePics = ["apple", "dog", "egg"]
     var randomTarget : Int {
@@ -39,31 +41,32 @@ struct ContentView: View {
     var body: some View {
         VStack {
             HStack {
-                Menu("Difficulty Level") {
-                    Button(Difficulty.easy.title) {
-                        timer = Timer.publish(every: Difficulty.easy.rawValue, on: .main, in: .common).autoconnect()
-                    }
-                    
-                    Button(Difficulty.medium.title) {
-                        timer = Timer.publish(every: Difficulty.medium.rawValue, on: .main, in: .common).autoconnect()
-                    }
-                    
-                    Button(Difficulty.hard.title) {
-                        timer = Timer.publish(every: Difficulty.hard.rawValue, on: .main, in: .common).autoconnect()
+                if !isGameRunning {
+                    Menu("Difficulty Level") {
+                        Button(Difficulty.easy.title) {
+                            difficulty = .easy
+                        }
+                        
+                        Button(Difficulty.medium.title) {
+                            difficulty = .medium
+                        }
+                        
+                        Button(Difficulty.hard.title) {
+                            difficulty = .hard
+                        }
                     }
                 }
                 Spacer()
-                
                 Text("Score: \(score)")
             }
             .padding(.horizontal)
-            
             Image(possiblePics[currentPicIndex])
                 .resizable()
                 .scaledToFit()
                 .frame(height: 300)
                 .onTapGesture {
                     timer.upstream.connect().cancel()
+                    isGameRunning = false
                     if currentPicIndex == targetindex {
                         score += 1
                         alertTitle = "Success"
@@ -79,10 +82,13 @@ struct ContentView: View {
             Text(possiblePics[targetindex])
                 .font(.headline)
                 .padding(.top)
-            
-            Button("Restart Game") {
-                score = 0
-                timer =
+            if !isGameRunning {
+                Button("Restart Game") {
+                    isGameRunning = true
+                   targetindex = randomTarget
+                    timer = Timer.publish(every: difficulty.rawValue, on: .main, in: .common).autoconnect()
+                }
+                .padding(.top)
             }
         }
         .onReceive(timer) { _ in
@@ -95,7 +101,6 @@ struct ContentView: View {
         } message: {
             Text(alertMessage)
         }
-
     }
     
     func changePic() {
